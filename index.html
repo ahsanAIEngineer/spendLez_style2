@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6c5ce7">
+<title>SpendLens | Smart Business Finance</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+ --glass:rgba(255,255,255,.62);
+ --glass-border:rgba(255,255,255,.75);
+ --glass-hover:rgba(255,255,255,.8);
+ --text:#181a2c;
+ --muted:#6b7191;
+ --primary:#6c5ce7;
+ --primary2:#a29bfe;
+ --green:#00b386;
+ --red:#e7546f;
+ --shadow:0 20px 50px rgba(40,45,90,.10);
+ --radius:22px;
+}
+body.dark{
+ --glass:rgba(22,24,46,.55);
+ --glass-border:rgba(255,255,255,.10);
+ --glass-hover:rgba(32,35,64,.7);
+ --text:#eef0ff;
+ --muted:#9aa1c4;
+ --shadow:0 20px 50px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ font-family:Inter,sans-serif;color:var(--text);font-size:14px;
+ min-height:100vh;overflow-x:hidden;transition:.4s;
+ background:
+  radial-gradient(900px 500px at 85% -10%, rgba(162,155,254,.35), transparent 60%),
+  radial-gradient(800px 500px at -10% 30%, rgba(116,185,255,.30), transparent 60%),
+  radial-gradient(700px 600px at 60% 110%, rgba(255,159,210,.28), transparent 60%),
+  #eef1fa;
+}
+body.dark{
+ background:
+  radial-gradient(900px 500px at 85% -10%, rgba(108,92,231,.35), transparent 60%),
+  radial-gradient(800px 500px at -10% 30%, rgba(0,150,200,.25), transparent 60%),
+  radial-gradient(700px 600px at 60% 110%, rgba(255,0,150,.15), transparent 60%),
+  #0a0c1c;
+}
+/* floating mirror blobs */
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;z-index:0;animation:drift 18s ease-in-out infinite alternate}
+.blob.b1{width:420px;height:420px;background:#8e7bff;top:-120px;left:20%}
+.blob.b2{width:360px;height:360px;background:#5ac8fa;bottom:-100px;right:8%;animation-delay:-6s}
+.blob.b3{width:300px;height:300px;background:#ff9ed2;top:45%;left:-120px;animation-delay:-12s}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,-50px) scale(1.15)}}
+
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(120,120,180,.35);border-radius:10px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- GLASS PANEL ---------- */
+.glass{
+ background:var(--glass);
+ backdrop-filter:blur(22px) saturate(160%);
+ -webkit-backdrop-filter:blur(22px) saturate(160%);
+ border:1px solid var(--glass-border);
+ border-radius:var(--radius);
+ box-shadow:var(--shadow);
+ position:relative;overflow:hidden;
+ transition:transform .35s cubic-bezier(.2,.9,.3,1.2), box-shadow .35s, background .35s;
+}
+.glass::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(135deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 40%);
+ border-radius:inherit;
+}
+body.dark .glass::before{background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 40%)}
+.stat-card:hover,.panel:hover{background:var(--glass-hover);transform:translateY(-4px);box-shadow:0 26px 60px rgba(40,45,90,.16)}
+
+.layout{min-height:100vh;position:relative;z-index:1}
+.sidebar{
+ position:fixed;top:16px;bottom:16px;left:16px;width:248px;z-index:20;
+ display:flex;flex-direction:column;padding:26px 18px;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 30px}
+.brand-icon{
+ width:44px;height:44px;border-radius:14px;
+ background:linear-gradient(135deg,#a29bfe,#6c5ce7 60%,#4834d4);
+ display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;
+ box-shadow:0 8px 22px rgba(108,92,231,.45), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.brand-name{font-family:Sora,sans-serif;font-size:19px;font-weight:800;letter-spacing:-.5px}
+.brand-name span{background:linear-gradient(90deg,#6c5ce7,#00c2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-sub{font-size:8.5px;color:var(--muted);letter-spacing:2.5px;margin-top:3px}
+.nav-label{font-size:9.5px;color:var(--muted);font-weight:700;letter-spacing:1.6px;padding:0 13px;margin:16px 0 7px}
+.nav button{
+ width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;
+ color:var(--muted);padding:12px 13px;border-radius:13px;text-align:left;
+ font-size:12.5px;font-weight:500;margin:3px 0;transition:.25s;position:relative
+}
+.nav button:hover{background:rgba(108,92,231,.09);color:var(--text);transform:translateX(4px)}
+.nav button.active{
+ background:linear-gradient(90deg,rgba(108,92,231,.18),rgba(0,194,255,.10));
+ color:var(--primary);font-weight:700;
+ box-shadow:inset 3px 0 0 var(--primary);
+}
+.nav-icon{width:21px;text-align:center;font-size:17px}
+.sidebar-footer{margin-top:auto;padding:15px;border-radius:15px;background:rgba(108,92,231,.08);border:1px dashed rgba(108,92,231,.3)}
+.sidebar-footer b{font-size:11px}
+.sidebar-footer p{font-size:10px;color:var(--muted);line-height:1.6;margin-top:6px}
+
+.main{margin-left:280px;min-height:100vh;padding:16px 16px 16px 0}
+.topbar{
+ height:74px;display:flex;align-items:center;justify-content:space-between;
+ padding:0 28px;position:sticky;top:16px;z-index:10;border-radius:var(--radius);
+}
+.top-left,.top-actions{display:flex;align-items:center;gap:13px}
+.page-heading{font-family:Sora,sans-serif;font-size:17px;font-weight:700}
+.breadcrumb{font-size:10px;color:var(--muted);margin-top:3px}
+.icon-btn{
+ width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.5);
+ border:1px solid var(--glass-border);color:var(--text);display:grid;place-items:center;
+ transition:.25s;font-size:15px
+}
+.icon-btn:hover{transform:translateY(-2px) rotate(-6deg);background:var(--primary);color:#fff}
+.user{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 6px;border-radius:999px;background:rgba(108,92,231,.10)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#a29bfe,#6c5ce7);color:#fff;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 12px rgba(108,92,231,.4)}
+.user-name{font-size:11px;font-weight:700}
+.user-role{font-size:9.5px;color:var(--muted);margin-top:2px}
+.user-info{padding-right:10px}
+.mobile-menu{display:none}
+.content{max-width:1500px;padding:26px 28px;margin:auto}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.intro{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.intro h2{font-family:Sora,sans-serif;font-size:clamp(19px,2.4vw,26px);letter-spacing:-.6px}
+.intro h2 em{font-style:normal;background:linear-gradient(90deg,#6c5ce7,#00c2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{font-size:11.5px;color:var(--muted);margin-top:7px}
+
+.btn{
+ border:0;border-radius:13px;color:#fff;padding:12px 18px;font-size:11.5px;font-weight:700;
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;overflow:hidden;
+ background:linear-gradient(120deg,#6c5ce7,#4834d4);
+ box-shadow:0 8px 22px rgba(108,92,231,.40), inset 0 1px 0 rgba(255,255,255,.35);
+ transition:.28s;
+}
+.btn:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(108,92,231,.5)}
+.btn:active{transform:translateY(0)}
+.btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:.5s}
+.btn:hover::after{left:130%}
+.btn-outline{
+ border:1px solid var(--glass-border);border-radius:13px;background:rgba(255,255,255,.45);
+ color:var(--text);padding:11px 15px;font-size:11px;font-weight:600;transition:.25s
+}
+.btn-outline:hover{background:rgba(108,92,231,.12);transform:translateY(-2px)}
+.btn-danger{background:rgba(231,84,111,.12);color:var(--red);border:0;border-radius:9px;padding:7px 10px;font-size:10px;transition:.2s}
+.btn-danger:hover{background:var(--red);color:#fff}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.stat-card{padding:20px;min-width:0}
+.stat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat-label{font-size:11px;color:var(--muted);font-weight:600}
+.stat-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 6px 16px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.4)}
+.stat-icon.i1{background:linear-gradient(135deg,#00e5a0,#00a884)}
+.stat-icon.i2{background:linear-gradient(135deg,#ff8fa3,#e7546f)}
+.stat-icon.i3{background:linear-gradient(135deg,#a29bfe,#6c5ce7)}
+.stat-icon.i4{background:linear-gradient(135deg,#74c0fc,#3d7bd9)}
+.stat-value{font-family:Sora,sans-serif;font-size:clamp(18px,2vw,24px);font-weight:800;letter-spacing:-.7px;margin:14px 0 7px;overflow-wrap:anywhere}
+.stat-bottom{font-size:10px;color:var(--muted)}
+.green{color:var(--green)}.red{color:var(--red)}
+
+.analytics{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:18px}
+.panel{padding:20px;margin-bottom:18px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.panel-title{font-family:Sora,sans-serif;font-size:13.5px;font-weight:700}
+.panel-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.chart-area{height:250px;position:relative}
+.chart-area.small{height:230px}
+.tag{font-size:9px;padding:6px 10px;border-radius:999px;background:rgba(108,92,231,.13);color:var(--primary);font-weight:700;letter-spacing:.4px}
+
+.tx-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 8px;border-bottom:1px solid rgba(140,140,190,.18);border-radius:10px;transition:.2s}
+.tx-row:hover{background:rgba(108,92,231,.06);padding-left:14px}
+.tx-row:last-child{border-bottom:0}
+.tx-info{display:flex;align-items:center;gap:11px;min-width:0}
+.tx-icon{width:37px;height:37px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.tx-icon.in{background:linear-gradient(135deg,#00e5a0,#00a884)}
+.tx-icon.out{background:linear-gradient(135deg,#ff8fa3,#e7546f)}
+.tx-name{font-size:11.5px;font-weight:700;overflow-wrap:anywhere}
+.tx-detail{font-size:10px;color:var(--muted);margin-top:4px}
+.tx-amount{font-size:11.5px;font-weight:700;white-space:nowrap}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:570px}
+th,td{padding:14px 11px;border-bottom:1px solid rgba(140,140,190,.18);text-align:left;font-size:10.5px}
+th{font-size:9px;color:var(--muted);letter-spacing:.8px}
+tr{transition:.15s}
+tbody tr:hover{background:rgba(108,92,231,.05)}
+.search-input{
+ border:1px solid var(--glass-border);border-radius:12px;background:rgba(255,255,255,.5);
+ color:var(--text);padding:10px 13px;font-size:10.5px;min-width:0;transition:.2s
+}
+.search-input:focus{border-color:var(--primary);background:rgba(255,255,255,.75)}
+.select{border:1px solid var(--glass-border);border-radius:12px;background:rgba(255,255,255,.5);color:var(--text);padding:10px 13px;font-size:10.5px}
+
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field label{display:block;font-size:9.5px;color:var(--muted);margin-bottom:8px;font-weight:700;letter-spacing:.6px}
+.field input,.field select{
+ width:100%;height:44px;border:1px solid var(--glass-border);border-radius:12px;
+ background:rgba(255,255,255,.5);color:var(--text);padding:0 13px;font-size:11.5px;
+ outline:none;transition:.2s
+}
+body.dark .field input,body.dark .field select,body.dark .search-input,body.dark .select,body.dark .icon-btn,body.dark .btn-outline{background:rgba(255,255,255,.06)}
+.field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(108,92,231,.14)}
+.form-actions{display:flex;gap:10px;margin-top:20px}
+
+.progress{height:8px;background:rgba(140,140,190,.2);border-radius:10px;margin:12px 0 7px;overflow:hidden}
+.progress span{height:100%;display:block;background:linear-gradient(90deg,#a29bfe,#00c2ff);border-radius:10px;box-shadow:0 0 10px rgba(108,92,231,.5)}
+.budget-item{padding:16px 4px;border-bottom:1px solid rgba(140,140,190,.18)}
+.budget-top{display:flex;justify-content:space-between;gap:10px;font-size:11.5px}
+.muted{color:var(--muted);font-size:10.5px}
+.insight-card{padding:17px;border-radius:15px;margin-top:13px;background:rgba(108,92,231,.07);border:1px solid rgba(108,92,231,.18);transition:.25s}
+.insight-card:hover{transform:translateX(5px);background:rgba(108,92,231,.11)}
+.insight-card h4{font-size:11.5px;font-family:Sora,sans-serif}
+.insight-card p{font-size:10.5px;color:var(--muted);line-height:1.8;margin-top:7px}
+
+.chat-box{height:320px;overflow-y:auto;padding:8px 4px}
+.message{max-width:82%;background:rgba(140,140,190,.13);border:1px solid var(--glass-border);border-radius:16px 16px 16px 4px;padding:12px 15px;font-size:11.5px;line-height:1.7;margin:10px 0;overflow-wrap:anywhere;animation:pop .3s ease}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.message.user{margin-left:auto;background:linear-gradient(120deg,#6c5ce7,#4834d4);color:#fff;border:0;border-radius:16px 16px 4px 16px;box-shadow:0 6px 18px rgba(108,92,231,.35)}
+.chat-input{display:flex;gap:9px;margin-top:6px}
+.chat-input input{flex:1;min-width:0;border:1px solid var(--glass-border);border-radius:13px;padding:12px 15px;background:rgba(255,255,255,.5);color:var(--text)}
+.empty{font-size:11px;color:var(--muted);padding:20px 0;text-align:center}
+
+.toast{
+ position:fixed;bottom:24px;right:24px;z-index:50;color:#fff;padding:14px 20px;
+ border-radius:14px;font-size:11.5px;
+ background:linear-gradient(120deg,#2d2a4a,#1b1936);box-shadow:0 12px 30px rgba(0,0,0,.3);
+ opacity:0;transform:translateY(14px);pointer-events:none;transition:.3s;
+ border:1px solid rgba(255,255,255,.15)
+}
+.toast.show{opacity:1;transform:translateY(0)}
+.overlay{display:none}
+
+@media(max-width:1100px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .analytics{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ .sidebar{transform:translateX(-115%);transition:transform .3s;left:10px;top:10px;bottom:10px}
+ .sidebar.open{transform:translateX(0)}
+ .overlay.show{display:block;position:fixed;inset:0;background:rgba(10,10,30,.4);backdrop-filter:blur(4px);z-index:15}
+ .main{margin-left:0;padding:10px}
+ .topbar{top:10px;padding:0 16px}
+ .content{padding:20px 14px}
+ .mobile-menu{display:grid}
+ .user-info{display:none}
+ .intro h2{font-size:18px}
+ .field-grid{grid-template-columns:1fr}
+}
+@media(max-width:380px){.stats{grid-template-columns:1fr}.intro{flex-direction:column;align-items:flex-start}}
+</style>
+<base target="_blank">
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="layout">
+
+<aside class="sidebar glass" id="sidebar">
+ <div class="brand">
+  <div class="brand-icon">S</div>
+  <div><div class="brand-name">Spend<span>Lens</span></div><div class="brand-sub">FINANCE INTELLIGENCE</div></div>
+ </div>
+ <nav class="nav">
+  <div class="nav-label">MAIN MENU</div>
+  <button class="active" data-page="dashboard" onclick="navigate('dashboard',this)"><span class="nav-icon">▦</span>Dashboard</button>
+  <button data-page="transactions" onclick="navigate('transactions',this)"><span class="nav-icon">⇄</span>Transactions</button>
+  <button data-page="budgets" onclick="navigate('budgets',this)"><span class="nav-icon">▤</span>Budgets</button>
+  <button data-page="udhaar" onclick="navigate('udhaar',this)"><span class="nav-icon">♧</span>Udhaar Manager</button>
+  <div class="nav-label">INTELLIGENCE</div>
+  <button data-page="insights" onclick="navigate('insights',this)"><span class="nav-icon">✧</span>AI Insights</button>
+  <button data-page="reports" onclick="navigate('reports',this)"><span class="nav-icon">▥</span>Reports</button>
+  <button data-page="assistant" onclick="navigate('assistant',this)"><span class="nav-icon">◉</span>AI Assistant</button>
+ </nav>
+ <div class="sidebar-footer"><b>✦ SpendLens</b><p>Your business finances, organized in one place.</p></div>
+</aside>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<main class="main">
+<header class="topbar glass">
+ <div class="top-left">
+  <button class="icon-btn mobile-menu" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
+  <div><div class="page-heading" id="pageHeading">Dashboard</div><div class="breadcrumb">Workspace / <span id="crumb">Dashboard</span></div></div>
+ </div>
+ <div class="top-actions">
+  <button class="icon-btn" onclick="toggleTheme()" id="themeButton" aria-label="Switch theme">☾</button>
+  <div class="user"><div class="avatar">S</div><div class="user-info"><div class="user-name">Shop Owner</div><div class="user-role">Business Account</div></div></div>
+ </div>
+</header>
+
+<div class="content">
+
+<section class="page active" id="dashboard">
+ <div class="intro">
+  <div><h2>Good business starts with <em>clarity</em>.</h2><p>Here's an overview of your business finances.</p></div>
+  <button class="btn" onclick="navigate('add')">＋ Add Transaction</button>
+ </div>
+ <div class="stats">
+  <div class="stat-card glass"><div class="stat-head"><span class="stat-label">Total Income</span><span class="stat-icon i1">↗</span></div><div class="stat-value" id="income">Rs 0</div><div class="stat-bottom">Money received</div></div>
+  <div class="stat-card glass"><div class="stat-head"><span class="stat-label">Total Expenses</span><span class="stat-icon i2">↙</span></div><div class="stat-value" id="expenses">Rs 0</div><div class="stat-bottom">Money spent</div></div>
+  <div class="stat-card glass"><div class="stat-head"><span class="stat-label">Net Profit</span><span class="stat-icon i3">◈</span></div><div class="stat-value" id="profit">Rs 0</div><div class="stat-bottom">Income minus expenses</div></div>
+  <div class="stat-card glass"><div class="stat-head"><span class="stat-label">Transactions</span><span class="stat-icon i4">▤</span></div><div class="stat-value" id="count">0</div><div class="stat-bottom">Recorded activities</div></div>
+ </div>
+ <div class="analytics">
+  <div class="panel glass"><div class="panel-head"><div><div class="panel-title">Cash Flow Overview</div><div class="panel-sub">Income compared with expenses</div></div><span class="tag">All time</span></div><div class="chart-area"><canvas id="cashChart"></canvas></div></div>
+  <div class="panel glass"><div class="panel-head"><div><div class="panel-title">Expense Breakdown</div><div class="panel-sub">Your spending categories</div></div></div><div class="chart-area small"><canvas id="expenseChart"></canvas></div></div>
+ </div>
+ <div class="panel glass">
+  <div class="panel-head"><div><div class="panel-title">Recent Transactions</div><div class="panel-sub">Your latest business activities</div></div><button class="btn-outline" onclick="navigate('transactions')">View all →</button></div>
+  <div id="recent"></div>
+ </div>
+</section>
+
+<section class="page" id="add">
+ <div class="intro"><div><h2>Add a <em>transaction</em></h2><p>Record money coming into or going out of your business.</p></div></div>
+ <div class="panel glass">
+  <div class="panel-head"><div class="panel-title">Transaction details</div></div>
+  <form id="transactionForm">
+   <div class="field-grid">
+    <div class="field"><label for="type">TRANSACTION TYPE</label><select id="type"><option value="income">Income</option><option value="expense">Expense</option></select></div>
+    <div class="field"><label for="amount">AMOUNT (PKR)</label><input id="amount" type="number" min="1" placeholder="Enter amount" required></div>
+    <div class="field"><label for="category">CATEGORY</label><select id="category"><option>Sales</option><option>Inventory</option><option>Rent</option><option>Transport</option><option>Utilities</option><option>Salary</option><option>Other</option></select></div>
+    <div class="field"><label for="payment">PAYMENT METHOD</label><select id="payment"><option>Cash</option><option>JazzCash</option><option>Easypaisa</option><option>Bank</option></select></div>
+    <div class="field"><label for="description">DESCRIPTION</label><input id="description" maxlength="100" placeholder="e.g. Daily shop sales"></div>
+    <div class="field"><label for="date">DATE</label><input id="date" type="date" required></div>
+   </div>
+   <div class="form-actions"><button class="btn" type="submit">Save Transaction</button><button class="btn-outline" type="reset">Clear form</button></div>
+  </form>
+ </div>
+</section>
+
+<section class="page" id="transactions">
+ <div class="intro"><div><h2>All <em>transactions</em></h2><p>Search and review your business records.</p></div><button class="btn" onclick="navigate('add')">＋ Add New</button></div>
+ <div class="panel glass">
+  <div class="panel-head"><div class="panel-title">Transaction history</div><span class="tag" id="recordCount">0 records</span></div>
+  <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px">
+   <input class="search-input" id="searchTransactions" placeholder="Search description or category..." oninput="renderTransactions()" aria-label="Search transactions">
+   <select class="select" id="filterType" onchange="renderTransactions()" aria-label="Filter transaction type"><option value="all">All types</option><option value="income">Income</option><option value="expense">Expenses</option></select>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>DESCRIPTION</th><th>CATEGORY</th><th>DATE</th><th>PAYMENT</th><th>AMOUNT</th></tr></thead><tbody id="transactionRows"></tbody></table></div>
+ </div>
+</section>
+
+<section class="page" id="budgets">
+ <div class="intro"><div><h2>Budget <em>management</em></h2><p>Set spending limits and keep track of expenses.</p></div></div>
+ <div class="panel glass">
+  <div class="panel-title">Create a budget</div><br>
+  <div class="field-grid">
+   <div class="field"><label for="budgetCategory">CATEGORY</label><select id="budgetCategory"><option>Inventory</option><option>Rent</option><option>Transport</option><option>Utilities</option><option>Salary</option><option>Other</option></select></div>
+   <div class="field"><label for="budgetAmount">MONTHLY LIMIT (PKR)</label><input id="budgetAmount" type="number" min="1" placeholder="50000"></div>
+  </div><br><button class="btn" onclick="addBudget()">Create Budget</button>
+  <div id="budgetList"></div>
+ </div>
+</section>
+
+<section class="page" id="udhaar">
+ <div class="intro"><div><h2>Udhaar <em>manager</em></h2><p>Keep track of customer credit and outstanding balances.</p></div></div>
+ <div class="panel glass">
+  <div class="panel-title">Add customer credit</div><br>
+  <div class="field-grid">
+   <div class="field"><label for="customer">CUSTOMER NAME</label><input id="customer" maxlength="70" placeholder="Customer name"></div>
+   <div class="field"><label for="creditAmount">AMOUNT (PKR)</label><input id="creditAmount" type="number" min="1" placeholder="5000"></div>
+   <div class="field"><label for="dueDate">DUE DATE</label><input id="dueDate" type="date"></div>
+  </div><br><button class="btn" onclick="addCredit()">Add credit</button>
+  <div id="creditList"></div>
+ </div>
+</section>
+
+<section class="page" id="insights">
+ <div class="intro"><div><h2>Business <em>insights</em></h2><p>Understand your financial performance with helpful observations.</p></div></div>
+ <div class="panel glass">
+  <div class="panel-title">Your business analysis</div>
+  <div class="insight-card"><h4>✧ Profit overview</h4><p id="profitInsight">Add transactions to see your business performance.</p></div>
+  <div class="insight-card"><h4>◈ Expense analysis</h4><p id="expenseInsight">Your expense analysis will appear here.</p></div>
+  <div class="insight-card"><h4>↗ Helpful business tip</h4><p>Keep your financial records updated. Reviewing expenses regularly can help you understand where your money goes.</p></div>
+  <p class="muted" style="margin-top:14px">These are demo insights calculated from your records, not AI-generated advice.</p>
+ </div>
+</section>
+
+<section class="page" id="reports">
+ <div class="intro"><div><h2>Financial <em>reports</em></h2><p>A summary of your recorded business finances.</p></div><button class="btn" onclick="exportCSV()">↓ Export CSV</button></div>
+ <div class="stats">
+  <div class="stat-card glass"><div class="stat-label">Total Income</div><div class="stat-value" id="rIncome">Rs 0</div></div>
+  <div class="stat-card glass"><div class="stat-label">Total Expenses</div><div class="stat-value" id="rExpenses">Rs 0</div></div>
+  <div class="stat-card glass"><div class="stat-label">Net Profit</div><div class="stat-value" id="rProfit">Rs 0</div></div>
+  <div class="stat-card glass"><div class="stat-label">Transactions</div><div class="stat-value" id="rCount">0</div></div>
+ </div>
+ <div class="panel glass"><div class="panel-title">Download your records</div><p class="muted" style="margin:8px 0 15px">Export transaction records into a CSV spreadsheet.</p><button class="btn" onclick="exportCSV()">Download CSV</button></div>
+</section>
+
+<section class="page" id="assistant">
+ <div class="intro"><div><h2>SpendLens <em>assistant</em></h2><p>Ask simple questions about your recorded business finances.</p></div><span class="tag">Demo assistant</span></div>
+ <div class="panel glass">
+  <div class="panel-head"><div><div class="panel-title">✧ Chat with SpendLens</div><div class="panel-sub">English and simple Roman Urdu questions supported.</div></div></div>
+  <div class="chat-box" id="chatBox"><div class="message">Assalam-o-Alaikum! Welcome to SpendLens. Ask me about your income, expenses or profit.</div></div>
+  <div class="chat-input"><input id="chatInput" maxlength="300" placeholder="Type your question..." aria-label="Your message"><button class="btn" onclick="sendMessage()">Send</button></div>
+  <p class="muted" style="margin-top:13px">This is a local demo assistant. Real AI responses require a FastAPI backend and an AI model.</p>
+ </div>
+</section>
+
+</div>
+</main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+let transactions=read("sl_tx",[]);
+let budgets=read("sl_budgets",[]);
+let credits=read("sl_credits",[]);
+let cashChart=null,expenseChart=null,toastTimer;
+
+function notify(message){
+ const el=$("toast");
+ el.textContent=message;
+ el.classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>el.classList.remove("show"),2600);
+}
+function save(key,data){localStorage.setItem(key,JSON.stringify(data))}
+function money(n){return "Rs "+Number(n).toLocaleString("en-PK")}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function today(){return new Date().toLocaleDateString("en-CA")}
+$("date").value=today();
+
+function toggleTheme(){
+ document.body.classList.toggle("dark");
+ const dark=document.body.classList.contains("dark");
+ localStorage.setItem("sl_theme",dark?"dark":"light");
+ $("themeButton").textContent=dark?"☀":"☾";
+ renderCharts();
+}
+if(localStorage.getItem("sl_theme")==="dark"){
+ document.body.classList.add("dark");$("themeButton").textContent="☀";
+}
+
+function toggleSidebar(){$("sidebar").classList.toggle("open");$("overlay").classList.toggle("show")}
+function closeSidebar(){$("sidebar").classList.remove("open");$("overlay").classList.remove("show")}
+
+function navigate(id,button){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const page=$(id);if(!page)return;
+ page.classList.add("active");
+ const title=page.querySelector("h2")?.textContent.replace(/<[^>]*>/g,"")||"Dashboard";
+ $("pageHeading").textContent=title;$("crumb").textContent=title;
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ const navButton=button||document.querySelector(`[data-page="${id}"]`);
+ if(navButton)navButton.classList.add("active");
+ closeSidebar();refresh();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function totals(){
+ const income=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+ const expenses=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+ return {income,expenses,profit:income-expenses};
+}
+
+$("transactionForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const amount=Number($("amount").value);
+ if(!Number.isFinite(amount)||amount<=0){notify("Please enter a valid amount.");return}
+ transactions.unshift({type:$("type").value,amount,category:$("category").value,payment:$("payment").value,description:$("description").value.trim()||"Business transaction",date:$("date").value});
+ save("sl_tx",transactions);
+ e.target.reset();$("date").value=today();
+ refresh();navigate("dashboard");
+ notify("Transaction saved successfully!");
+});
+
+function renderTransactions(){
+ const search=($("searchTransactions")?.value||"").toLowerCase();
+ const filter=$("filterType")?.value||"all";
+ const filtered=transactions.filter(t=>(filter==="all"||t.type===filter)&&(t.description.toLowerCase().includes(search)||t.category.toLowerCase().includes(search)));
+ $("recordCount").textContent=filtered.length+" records";
+ $("transactionRows").innerHTML=filtered.length?filtered.map(t=>`
+ <tr><td><b>${safe(t.description)}</b></td>
+ <td><span class="tag">${safe(t.category)}</span></td>
+ <td>${safe(t.date)}</td><td>${safe(t.payment)}</td>
+ <td class="${t.type==="income"?"green":"red"}"><b>${t.type==="income"?"+":"-"}${money(t.amount)}</b></td></tr>
+ `).join(""):'<tr><td colspan="5" class="empty">No matching transactions found.</td></tr>';
+
+ $("recent").innerHTML=transactions.length?transactions.slice(0,5).map(t=>`
+ <div class="tx-row">
+ <div class="tx-info"><div class="tx-icon ${t.type==="income"?"in":"out"}">${t.type==="income"?"↗":"↙"}</div>
+ <div><div class="tx-name">${safe(t.description)}</div><div class="tx-detail">${safe(t.category)} · ${safe(t.date)}</div></div></div>
+ <div class="tx-amount ${t.type==="income"?"green":"red"}">${t.type==="income"?"+":"-"}${money(t.amount)}</div>
+ </div>`).join(""):'<div class="empty">No transactions yet. Add your first record to get started.</div>';
+}
+
+function renderCharts(){
+ const dark=document.body.classList.contains("dark");
+ const grid=dark?"rgba(255,255,255,.07)":"rgba(120,120,180,.15)",text=dark?"#9aa1c4":"#6b7191";
+ const t=totals(),cats={};
+ transactions.filter(x=>x.type==="expense").forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
+ if(cashChart)cashChart.destroy();
+ if(expenseChart)expenseChart.destroy();
+ cashChart=new Chart($("cashChart"),{
+  type:"bar",
+  data:{labels:["Income","Expenses"],datasets:[{data:[t.income,t.expenses],backgroundColor:["#6c5ce7","#00c2ff"],borderRadius:10,maxBarThickness:60,hoverBackgroundColor:["#8e7bff","#4fd2ff"]}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+   x:{ticks:{color:text},grid:{display:false}},
+   y:{beginAtZero:true,ticks:{color:text},grid:{color:grid}}
+  }}
+ });
+ expenseChart=new Chart($("expenseChart"),{
+  type:"doughnut",
+  data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:["#6c5ce7","#00c2ff","#00e5a0","#ffb648","#ff7eb3","#b28dff"],borderWidth:0,hoverOffset:8}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:"70%",plugins:{legend:{position:"bottom",labels:{color:text,boxWidth:9,padding:13,font:{size:10}}}}}
+ });
+}
+
+function addBudget(){
+ const category=$("budgetCategory").value,amount=Number($("budgetAmount").value);
+ if(!Number.isFinite(amount)||amount<=0){notify("Enter a valid budget amount.");return}
+ if(budgets.some(b=>b.category===category)){notify("A budget for this category already exists.");return}
+ budgets.push({category,amount});save("sl_budgets",budgets);
+ $("budgetAmount").value="";renderBudgets();notify("Budget created!");
+}
+function renderBudgets(){
+ $("budgetList").innerHTML=budgets.map((b,i)=>{
+  const spent=transactions.filter(t=>t.type==="expense"&&t.category===b.category).reduce((s,t)=>s+t.amount,0);
+  const pct=Math.min(100,spent/b.amount*100);
+  return `<div class="budget-item">
+   <div class="budget-top"><b>${safe(b.category)}</b><span>${money(spent)} / ${money(b.amount)}</span></div>
+   <div class="progress"><span style="width:${pct}%"></span></div>
+   <div class="muted">${pct.toFixed(0)}% used · ${spent>b.amount?"<span class='red'>Budget exceeded</span>":money(Math.max(0,b.amount-spent))+" remaining"}
+   <button class="btn-danger" onclick="removeBudget(${i})" style="float:right">Remove</button></div>
+  </div>`;
+ }).join("")||'<div class="empty">No budgets yet. Create one to start tracking spending.</div>';
+}
+function removeBudget(i){if(!confirm("Remove this budget?"))return;budgets.splice(i,1);save("sl_budgets",budgets);renderBudgets();notify("Budget removed.");}
+
+function addCredit(){
+ const name=$("customer").value.trim(),amount=Number($("creditAmount").value),due=$("dueDate").value;
+ if(!name||!Number.isFinite(amount)||amount<=0){notify("Enter a customer name and valid amount.");return}
+ credits.push({name,amount,due,paid:false});
+ save("sl_credits",credits);
+ $("customer").value="";$("creditAmount").value="";$("dueDate").value="";
+ renderCredits();notify("Customer credit added.");
+}
+function renderCredits(){
+ const outstanding=credits.filter(c=>!c.paid).reduce((s,c)=>s+c.amount,0);
+ $("creditList").innerHTML=`<div class="insight-card"><h4>Outstanding balance</h4><p style="font-size:16px;font-weight:700;color:var(--text)">${money(outstanding)}</p></div>`+
+ (credits.map((c,i)=>{
+  const overdue=!c.paid&&c.due&&c.due<today();
+  return `<div class="tx-row"><div><div class="tx-name">${safe(c.name)}</div>
+  <div class="tx-detail">Due: ${safe(c.due||"Not set")} · <span class="${c.paid?"green":overdue?"red":""}">${c.paid?"Paid":overdue?"Overdue":"Pending"}</span></div></div>
+  <div style="text-align:right"><b>${money(c.amount)}</b><br><button class="btn-outline" style="margin-top:6px" onclick="togglePaid(${i})">${c.paid?"Undo":"Mark paid"}</button></div></div>`;
+ }).join("")||'<div class="empty">No customer credit records yet.</div>');
+}
+function togglePaid(i){credits[i].paid=!credits[i].paid;save("sl_credits",credits);renderCredits();notify("Credit status updated.");}
+
+function renderInsights(){
+ const t=totals();
+ $("profitInsight").textContent=`Your recorded income is ${money(t.income)}, expenses are ${money(t.expenses)}, and net profit is ${money(t.profit)}.`;
+ const cats={};
+ transactions.filter(x=>x.type==="expense").forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
+ const top=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];
+ $("expenseInsight").textContent=top?`${top[0]} is your largest recorded expense category at ${money(top[1])}. Consider reviewing these costs.`:"Add expense transactions to see your spending analysis.";
+}
+
+function exportCSV(){
+ if(!transactions.length){notify("There are no transactions to export.");return}
+ const lines=["Type,Amount,Category,Description,Date,Payment",...transactions.map(t=>[t.type,t.amount,t.category,t.description,t.date,t.payment].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","))];
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="spendlens-report.csv";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ notify("Your CSV report is ready.");
+}
+
+function sendMessage(){
+ const input=$("chatInput"),msg=input.value.trim();
+ if(!msg)return;
+ const box=$("chatBox"),t=totals(),q=msg.toLowerCase();
+ box.innerHTML+=`<div class="message user">${safe(msg)}</div>`;
+ let answer;
+ if(/income|kamai|sale/.test(q))answer=`Your recorded income is ${money(t.income)}.`;
+ else if(/expense|kharcha/.test(q))answer=`Your recorded expenses are ${money(t.expenses)}.`;
+ else if(/profit|munafa/.test(q))answer=`Your recorded net profit is ${money(t.profit)}.`;
+ else answer=`You have ${transactions.length} transactions. Income: ${money(t.income)}. Expenses: ${money(t.expenses)}. Profit: ${money(t.profit)}.`;
+ box.innerHTML+=`<div class="message">${answer}</div>`;
+ input.value="";box.scrollTop=box.scrollHeight;
+}
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});
+
+function refresh(){
+ const t=totals();
+ $("income").textContent=money(t.income);
+ $("expenses").textContent=money(t.expenses);
+ $("profit").textContent=money(t.profit);
+ $("count").textContent=transactions.length;
+ $("rIncome").textContent=money(t.income);
+ $("rExpenses").textContent=money(t.expenses);
+ $("rProfit").textContent=money(t.profit);
+ $("rCount").textContent=transactions.length;
+ renderTransactions();renderCharts();renderBudgets();renderCredits();renderInsights();
+}
+refresh();
+</script>
+</body>
+</html>
